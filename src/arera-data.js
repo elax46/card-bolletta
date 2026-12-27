@@ -11,6 +11,7 @@ export const AUTO_PARAMS = {
   oneri: 'oneri_kwh',                  // €/kWh   (ASOS + ARIM)
   fissi_rete: 'quota_fissa_mese',      // €/mese  (quota fissa trasporto)
   prezzo_kw: 'quota_potenza_kw_mese',  // €/kW/mese (quota potenza)
+  dispacciamento: 'dispacciamento_kwh', // €/kWh (CDISPD: dispacciamento e capacità)
 };
 
 const CACHE_KEY = 'card-bolletta:arera:v1';

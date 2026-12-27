@@ -56,11 +56,11 @@ Una custom card per **Home Assistant** progettata specificamente per il mercato 
 
 * **Editor Visuale Integrato (GUI):** Configura tutto facilmente senza toccare una riga di codice.
 * **Tariffe Monorarie e a Fasce:** Supporta sia i contratti a prezzo fisso che quelli indicizzati (PUN) inserendo i relativi sensori.
-* **Calcolo Completo:** Tiene conto di Spread, Costi di Trasporto, Oneri di Sistema, Accise, PCV, Quota Potenza, IVA e Perdite di Rete.
+* **Calcolo Completo:** Tiene conto di Spread, Dispacciamento, Costi di Trasporto, Oneri di Sistema, Accise, PCV, Quota Potenza, IVA e Perdite di Rete.
 * **Finestra Statistiche:** Un pop-up integrato che mostra il breakdown completo della bolletta (Imposte, Energia, Trasporto, ecc.) e il confronto con il mese precedente.
 * **Auto-rilevamento Mese Precedente:** Legge in automatico l'attributo `last_period` dei tuoi Utility Meter per dirti quanto hai speso il mese scorso.
 * **Periodo di Fatturazione Configurabile:** Supporta sia contratti con bolletta **Mensile** che **Bimestrale**, raddoppiando in automatico i costi fissi (PCV, quota potenza, quota fissa rete) e adattando canone TV e bonus sociale quando selezioni il bimestrale.
-* **Parametri ARERA automatici:** Trasporto, Oneri di Sistema, Quota fissa rete e Costo potenza possono essere aggiornati in automatico ogni mese/trimestre, oppure letti da sensori tuoi. Vedi la sezione [Aggiornamento automatico dei parametri ARERA](#-aggiornamento-automatico-dei-parametri-arera).
+* **Parametri ARERA automatici:** Dispacciamento, Trasporto, Oneri di Sistema, Quota fissa rete e Costo potenza possono essere aggiornati in automatico ogni mese/trimestre, oppure letti da sensori tuoi. Vedi la sezione [Aggiornamento automatico dei parametri ARERA](#-aggiornamento-automatico-dei-parametri-arera).
 * **Consumi da Statistiche (anche esterne):** Oltre a un sensore, il consumo può essere letto dalle statistiche a lungo termine di Home Assistant, comprese quelle **esterne** importate da integrazioni come [Contatore Letture](https://github.com/riccardorossi92/HomeAssistant-Contatore) (dati ufficiali del distributore). Vedi [Consumi da statistiche](#-consumi-da-statistiche-esterne).
 * **PCV da Sensore:** Oltre al valore fisso, il costo di Commercializzazione (PCV) può essere letto da un sensore (es. un valore annuale) e "spalmato" automaticamente sul numero di mesi indicato, adattandosi poi al periodo di fatturazione scelto.
 
@@ -169,6 +169,7 @@ bonus_valore_giorno: 0.51
 | `modo_p1`, `p2`, `p3` | Origine del prezzo (F1, F2, F3 o Mono) | `val` (Fisso) o `ent` (Sensore es. PUN) |
 | `p1_ent`, `p1_val` | Entity ID o Valore fisso del prezzo | es. `sensor.pun` o `0.15` |
 | `spread` | Spread aggiuntivo del fornitore (€/kWh) | 0 |
+| `dispacciamento` | Corrispettivi di dispacciamento e approvvigionamento della capacità (€/kWh), conteggiati nella spesa per la materia energia. Vedi [Dispacciamento](#dispacciamento-e-capacità) | 0 |
 | `trasporto`, `oneri`, `accise` | Costi variabili per singolo kWh (€/kWh) | 0 |
 | `pcv` | Quota fissa Commercializzazione (€/**mese**, usata solo se `modo_pcv` è `val`; va inserita sempre come costo mensile: se `periodo_fatturazione` è `bimestrale` viene raddoppiata in automatico) | 0 |
 | `modo_pcv` | Origine del costo di Commercializzazione (PCV) | `val` (Valore Fisso) o `ent` (Sensore) |
@@ -181,9 +182,9 @@ bonus_valore_giorno: 0.51
 | `iva` | Aliquota IVA applicata (%) | 10 (o 22) |
 | `perdite_rete` | Perdite di rete applicate alla mat. prima (%) | 10 |
 | `consumo_giornaliero_entity` | (Opzionale) Storico per le statistiche | es. `sensor.consumo_oggi` |
-| `modo_trasporto`, `modo_oneri`, `modo_fissi_rete`, `modo_prezzo_kw` | Origine del valore: `val` (fisso), `ent` (sensore) o `auto` (dati ARERA automatici) | `val` |
+| `modo_dispacciamento`, `modo_trasporto`, `modo_oneri`, `modo_fissi_rete`, `modo_prezzo_kw` | Origine del valore: `val` (fisso), `ent` (sensore) o `auto` (dati ARERA automatici) | `val` |
 | `modo_spread`, `modo_accise` | Origine del valore: `val` (fisso) o `ent` (sensore) | `val` |
-| `trasporto_entity`, `oneri_entity`, `fissi_rete_entity`, `prezzo_kw_entity`, `spread_entity`, `accise_entity` | Entity ID del sensore (usato se la relativa `modo_*` è `ent`) | es. `sensor.arera_energy_sc1` |
+| `dispacciamento_entity`, `trasporto_entity`, `oneri_entity`, `fissi_rete_entity`, `prezzo_kw_entity`, `spread_entity`, `accise_entity` | Entity ID del sensore (usato se la relativa `modo_*` è `ent`) | es. `sensor.arera_energy_sc1` |
 | `oneri_entity2` | (Opzionale) Secondo sensore per gli oneri: viene **sommato** a `oneri_entity` (utile per ASOS + ARIM) | es. `sensor.arera_arim_sc1` |
 | `tipo_utenza` | Tipo di abitazione per i valori `auto`: `residente` (residenza anagrafica) o `non_residente` (diversa dalla residenza). Cambia solo la quota fissa rete. | `residente` |
 | `arera_url` | (Avanzato) URL alternativo del JSON dei parametri ARERA usato in modalità `auto` | URL di `data/arera.json` di questo repository |
@@ -218,7 +219,7 @@ Nell'editor visuale scegli **Statistica** come sorgente consumo: il menu elenca 
 
 ## 🔄 Aggiornamento automatico dei parametri ARERA
 
-Trasporto, Oneri di Sistema, Quota fissa rete e Costo potenza sono fissati da ARERA e cambiano periodicamente: per ciascuno puoi scegliere nell'editor la **sorgente del valore**.
+Dispacciamento, Trasporto, Oneri di Sistema, Quota fissa rete e Costo potenza sono fissati da ARERA (o ne esiste un valore di riferimento ARERA) e cambiano periodicamente: per ciascuno puoi scegliere nell'editor la **sorgente del valore**.
 
 | Modalità | Descrizione |
 |---|---|
@@ -264,7 +265,21 @@ Seleziona **Automatico (ARERA)** e, in sezione 3, il tipo di utenza (residente o
 
 I dati provengono dal file Excel ARERA del servizio a tutela graduale per i clienti domestici non vulnerabili, letto dallo script `scripts/update_arera.py`, licenza MIT). La GitHub Action `update-arera.yml` lo esegue il 5 di ogni mese.
 
-**Tipo di utenza.** Per le abitazioni diverse dalla residenza anagrafica la quota fissa rete include anche la quota fissa degli oneri di sistema (ASOS), che i residenti non pagano: a ottobre 2026 sono circa 9,84 €/mese contro 1,92 €/mese. Trasporto, oneri in €/kWh e costo potenza sono uguali per le due categorie.
+### Dispacciamento e capacità
+
+Nelle offerte del mercato libero (soprattutto quelle indicizzate al PUN) il fornitore aggiunge alla materia energia i **corrispettivi di dispacciamento** e di **approvvigionamento della capacità** (capacity market) che Terna addebita per ogni kWh prelevato. In bolletta compaiono di solito nella *spesa per la materia energia* con diciture come "dispacciamento", "corrispettivo a copertura dei costi di dispacciamento e approvvigionamento della capacità" o con il richiamo agli articoli della regolazione ARERA. Non fanno parte del PUN, quindi un sensore PUN non li comprende.
+
+In modalità **Automatico (ARERA)** la card usa la componente **CDISPD** del servizio a tutele graduali, pubblicata ogni mese da ARERA nello stesso file degli altri parametri. È un valore di riferimento: il tuo fornitore applica i corrispettivi Terna effettivi, che possono differire di poco (per esempio perché li calcola sull'energia comprese le perdite di rete). Il valore cambia molto da un mese all'altro: nel 2026 è andato da circa 0,015 €/kWh in autunno a circa 0,038 €/kWh a luglio.
+
+```yaml
+modo_dispacciamento: auto
+dispacciamento: 0.015   # valore di riserva
+```
+
+> [!WARNING]
+> Se il tuo contratto ha un prezzo "tutto compreso" o se hai già incluso il dispacciamento nello **Spread**, lascia `dispacciamento` a 0 (modalità Valore Fisso, il default) per non contarlo due volte.
+
+**Tipo di utenza.** Per le abitazioni diverse dalla residenza anagrafica la quota fissa rete include anche la quota fissa degli oneri di sistema (ASOS), che i residenti non pagano: a ottobre 2026 sono circa 9,84 €/mese contro 1,92 €/mese. Trasporto, oneri in €/kWh, dispacciamento e costo potenza sono uguali per le due categorie.
 
 ### Risoluzione problemi
 

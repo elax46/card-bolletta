@@ -10,6 +10,8 @@ Valori prodotti per ogni mese e per ogni tipo di utenza (residente / non_residen
   quota_fissa_mese       €/mese    quota fissa trasporto + quota fissa oneri ASOS/ARIM (valore annuo / 12);
                                    la quota fissa di ASOS è prevista solo per le abitazioni non residenti
   quota_potenza_kw_mese  €/kW/mese quota potenza trasporto + eventuale quota potenza oneri (valore annuo / 12)
+  dispacciamento_kwh     €/kWh     componente CDISPD (dispacciamento, comprende i costi di approvvigionamento
+                                   della capacità) del servizio a tutele graduali, usata come stima per il mercato libero
 
 ATTENZIONE: il layout del file ARERA è letto con offset di righe relativi alle etichette,
 quindi va ricontrollato se ARERA cambia il formato. Lo script termina con errore
@@ -84,7 +86,7 @@ def extract(sheet, label):
 
     header = label_row + 1
     value_row = header + 3
-    asos = arim = servizi_col = asos_col = arim_col = None
+    asos = arim = servizi_col = asos_col = arim_col = disp = None
     for c in range(1, sheet.max_column + 1):
         h = sheet.cell(row=header, column=c).value
         if h is None:
@@ -98,9 +100,13 @@ def extract(sheet, label):
             arim = num(sheet.cell(row=value_row, column=c).value)
         if "tariffa" in text and "rete" in text:
             servizi_col = c
+        if "cdisp" in text and disp is None:
+            disp = num(sheet.cell(row=value_row, column=c).value)
 
     if asos is not None and arim is not None:
         out["oneri_kwh"] = round(asos + arim, 8)
+    if disp is not None:
+        out["dispacciamento_kwh"] = round(disp, 8)
     if servizi_col is not None:
         energia = num(sheet.cell(row=header + 3, column=servizi_col).value)
         fissa = num(sheet.cell(row=header + 4, column=servizi_col).value)
