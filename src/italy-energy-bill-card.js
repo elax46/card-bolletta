@@ -96,6 +96,7 @@ class ItalyEnergyBillCardEditor extends LitElement {
 
         <div class="section">3. Costi Variabili Extra (€/kWh)</div>
         ${this._renderParamEditor('spread', 'Spread Energia', { unit: '€/kWh', step: 0.0001 })}
+        ${this._renderParamEditor('dispacciamento', 'Dispacciamento e Capacità', { unit: '€/kWh', step: 0.0001, auto: true, hint: 'Corrispettivi di dispacciamento e approvvigionamento della capacità (in bolletta nella spesa per la materia energia). Il valore automatico è la componente CDISPD ARERA. Lascia 0 se il tuo fornitore li include già nel prezzo o nello spread.' })}
         ${this._renderParamEditor('trasporto', 'Costo Trasporto', { unit: '€/kWh', step: 0.0001, auto: true })}
         ${this._renderParamEditor('oneri', 'Oneri di Sistema (ASOS + ARIM)', { unit: '€/kWh', step: 0.0001, auto: true, second: 'ARIM' })}
         ${this._renderParamEditor('accise', 'Accise', { unit: '€/kWh', step: 0.0001 })}
@@ -267,6 +268,7 @@ class ItalyEnergyBillCardEditor extends LitElement {
     return html`
       <div class="price-box">
         <div class="label" style="margin-bottom: 5px;">${label} (${opts.unit})</div>
+        ${opts.hint ? html`<div class="hint" style="margin-top: 0;">${opts.hint}</div>` : ''}
         <select .configValue="${'modo_' + name}" @change="${this._valueChanged}" class="styled-select small">
           <option value="val" ?selected="${modo === 'val'}">Valore Fisso</option>
           <option value="ent" ?selected="${modo === 'ent'}">Sensore (es. integrazione Bolletta)</option>
@@ -514,7 +516,8 @@ class ItalyEnergyBillCard extends LitElement {
     const trasporto = this._getParam('trasporto');
     const oneri = this._getParam('oneri');
     const accise = this._getParam('accise');
-    const totaleVariabiliExtra = spread + trasporto + oneri + accise;
+    const dispacciamento = this._getParam('dispacciamento');
+    const totaleVariabiliExtra = spread + dispacciamento + trasporto + oneri + accise;
 
     const pcvMensile = this._getPcvMensile();
     const kw = parseFloat(this.config.contatore_kw) || 3;
@@ -563,7 +566,7 @@ class ItalyEnergyBillCard extends LitElement {
 
     const costoMP = consumo * prezzoMP;
     const costoMPPerdite = costoMP * (parseFloat(this.config.perdite_rete) / 100);
-    const spesaEnergia = costoMP + costoMPPerdite + (consumo * spread) + pcv;
+    const spesaEnergia = costoMP + costoMPPerdite + (consumo * (spread + dispacciamento)) + pcv;
     const spesaTrasporto = (consumo * trasporto) + quotaPotenza + fissiRete;
     const spesaImposte = (consumo * accise) + (consumo * oneri);
     const imponibileAttuale = spesaEnergia + spesaTrasporto + spesaImposte;
