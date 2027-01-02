@@ -178,7 +178,7 @@ bonus_valore_giorno: 0.51
 | `fissi_rete` | Quota fissa Rete/Oneri (€/**mese**, raddoppiata in automatico se bimestrale) | 0 |
 | `contatore_kw` | Potenza impegnata del contatore in kW. L'editor propone tutti i livelli ARERA (da 0,5 a 6 kW a passi di 0,5; poi 7, 8, 9, 10, 15, 20, 25, 30); in YAML accetta qualsiasi valore | 3 (es. 3.5) |
 | `prezzo_kw` | Costo mensile per kW di potenza impegnata (raddoppiato in automatico se bimestrale) | 1.98 |
-| `canone_tv` | Costo mensile canone RAI (valutato mese per mese sui mesi coperti dal periodo, utile per i bimestri a cavallo di Ottobre) | 0 (Imposta 9 può variare nel corso degli anni) |
+| `canone_tv` | Costo mensile canone RAI (valutato mese per mese sui mesi coperti dal periodo, dovuto da Gennaio a Ottobre; i bimestri sono quelli di calendario Gen-Feb, Mar-Apr, ...) | 0 (Imposta 9 può variare nel corso degli anni) |
 | `iva` | Aliquota IVA applicata (%) | 10 (o 22) |
 | `perdite_rete` | Perdite di rete applicate alla mat. prima (%) | 10 |
 | `consumo_giornaliero_entity` | (Opzionale) Storico per le statistiche | es. `sensor.consumo_oggi` |
@@ -315,7 +315,7 @@ Se la card mostra un valore che sembra non corrispondere alla semplice sottrazio
 
 Questa logica garantisce che il risparmio cresca proporzionalmente insieme ai tuoi consumi durante tutto l'arco del mese.
 
-> **Nota per la fatturazione Bimestrale:** se imposti `periodo_fatturazione: bimestrale`, la maturazione del bonus (e il confronto con il periodo precedente) viene calcolata sui giorni dell'intero bimestre (mese corrente + mese precedente), non sul singolo mese.
+> **Nota per la fatturazione Bimestrale:** se imposti `periodo_fatturazione: bimestrale`, la maturazione del bonus (e il confronto con il periodo precedente) viene calcolata sui giorni dell'intero bimestre di calendario (Gen-Feb, Mar-Apr, ...), non sul singolo mese.
 
 > **Nota sul PCV da Sensore:** se `modo_pcv: ent`, il valore letto da `pcv_entity` viene prima diviso per `pcv_spalma_mesi` (per ottenere il costo mensile equivalente) e poi moltiplicato per 2 se `periodo_fatturazione` è `bimestrale`, esattamente come avviene per il PCV inserito manualmente.
 

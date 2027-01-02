@@ -1,6 +1,6 @@
 import { LitElement, html, css } from 'lit';
 import { AreraStore, AUTO_PARAMS, DEFAULT_ARERA_URL, getAutoValue } from './arera-data.js';
-import { fetchStatisticSummary, listEnergyStatistics, STAT_REFRESH_MS } from './statistics.js';
+import { fetchStatisticSummary, listEnergyStatistics, STAT_REFRESH_MS, periodBounds } from './statistics.js';
 
 // Livelli di potenza impegnata per i clienti domestici (ARERA):
 // da 0,5 a 6 kW a passi di 0,5 kW, da 6 a 10 kW a passi di 1 kW, poi 15, 20, 25 e 30 kW.
@@ -476,10 +476,11 @@ class ItalyEnergyBillCard extends LitElement {
     const bonusAbilitato = this.config.bonus_enabled || false;
     const bonusGiorno = parseFloat(this.config.bonus_valore_giorno) || 0;
     const oggi = new Date();
-    const giornoCorrente = oggi.getDate();
-    // Per il bimestre corrente si contano anche tutti i giorni del mese precedente completo
-    const giorniMeseScorsoCompleto = isBimestrale ? new Date(oggi.getFullYear(), oggi.getMonth(), 0).getDate() : 0;
-    const giorniMaturatiPeriodo = giornoCorrente + giorniMeseScorsoCompleto;
+    // Periodo corrente e precedente (il bimestre è quello di calendario: Gen-Feb, Mar-Apr, ...)
+    const { curStart, prevStart } = periodBounds(oggi, isBimestrale);
+    const inizioOggi = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate());
+    // Math.round assorbe l'ora in più o in meno dei cambi ora legale
+    const giorniMaturatiPeriodo = Math.round((inizioOggi - curStart) / 86400000) + 1;
     const scontoBonusMaturato = bonusAbilitato ? (bonusGiorno * giorniMaturatiPeriodo) : 0;
 
     // Con la sorgente "statistica" lo storico viene ricavato dalla statistica stessa,
@@ -530,13 +531,12 @@ class ItalyEnergyBillCard extends LitElement {
     const fissiRete = fissiReteMensile * moltiplicatorePeriodo;
     const totaleFissi = pcv + quotaPotenza + fissiRete;
 
-    const currentMonth = new Date().getMonth();
+    // Canone TV dovuto da Gennaio a Ottobre: si somma sui mesi del periodo a cui si riferisce il consumo
     const canoneMensile = (mese) => (mese >= 0 && mese <= 9) ? (parseFloat(this.config.canone_tv) || 0) : 0;
-    // In bimestrale il canone TV va valutato mese per mese (potrebbe essere dovuto solo per uno dei due mesi, es. Ott-Nov)
-    const meseScorso = (currentMonth + 11) % 12;
-    let canoneTV = isBimestrale
-      ? (canoneMensile(currentMonth) + canoneMensile(meseScorso))
-      : canoneMensile(currentMonth);
+    const canonePeriodo = (inizio) => canoneMensile(inizio.getMonth())
+      + (isBimestrale ? canoneMensile(inizio.getMonth() + 1) : 0);
+    const canoneTV = canonePeriodo(curStart);
+    const canoneScorso = canonePeriodo(prevStart);
 
     const calcolaImponibileTotale = (kwh) => {
       const MP = kwh * prezzoMP;
@@ -545,20 +545,13 @@ class ItalyEnergyBillCard extends LitElement {
       return MP + perdite_rete + extra + totaleFissi;
     };
 
-    const dataPrecedente = new Date(oggi.getFullYear(), oggi.getMonth(), 0);
-    let giorniMesePrecedente = dataPrecedente.getDate();
-    if (isBimestrale) {
-      // Bimestre precedente = i due mesi immediatamente prima del mese corrente
-      const dataInizioBimestrePrec = new Date(oggi.getFullYear(), oggi.getMonth() - 2, 1);
-      const dataFineBimestrePrec = new Date(oggi.getFullYear(), oggi.getMonth(), 0);
-      giorniMesePrecedente = Math.round((dataFineBimestrePrec - dataInizioBimestrePrec) / (1000 * 60 * 60 * 24)) + 1;
-    }
-    const bonusMesePrecedente = bonusAbilitato ? (bonusGiorno * giorniMesePrecedente) : 0;
+    const giorniPeriodoScorso = Math.round((curStart - prevStart) / 86400000);
+    const bonusMesePrecedente = bonusAbilitato ? (bonusGiorno * giorniPeriodoScorso) : 0;
 
     let costoMesePrecedente = '--';
     if (consumoMesePrecedente !== null && !isNaN(consumoMesePrecedente)) {
       const imponibileScorso = calcolaImponibileTotale(consumoMesePrecedente);
-      let totaleScorsoLordo = (imponibileScorso * (1 + parseFloat(this.config.iva) / 100) + canoneTV);
+      let totaleScorsoLordo = (imponibileScorso * (1 + parseFloat(this.config.iva) / 100) + canoneScorso);
       let totaleScorsoNetto = totaleScorsoLordo - bonusMesePrecedente;
       
       costoMesePrecedente = Math.max(0, totaleScorsoNetto).toFixed(2) + ' €';
