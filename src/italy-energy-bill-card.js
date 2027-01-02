@@ -567,7 +567,12 @@ class ItalyEnergyBillCard extends LitElement {
     
     const totaleCorrenteOriginale = imponibileAttuale + quotaIva + canoneTV;
     const totaleCorrente = totaleCorrenteOriginale - scontoBonusMaturato;
-    const costoMedioKwh = consumo > 0 ? ((imponibileAttuale + quotaIva) / consumo) : 0;
+    // Per il costo medio al kWh le quote fisse si ripartiscono sui giorni trascorsi,
+    // altrimenti a inizio periodo pochi kWh si caricano tutte le quote fisse
+    const fineStimata = new Date(curStart.getFullYear(), curStart.getMonth() + moltiplicatorePeriodo, 1);
+    const giorniPeriodo = Math.round((fineStimata - curStart) / 86400000);
+    const imponibileMedio = imponibileAttuale - totaleFissi * (1 - giorniMaturatiPeriodo / giorniPeriodo);
+    const costoMedioKwh = consumo > 0 ? (imponibileMedio * (1 + parseFloat(this.config.iva) / 100) / consumo) : 0;
 
     const stimaCostoStorico = (valKwh) => {
       if (valKwh === '--' || isNaN(valKwh)) return '-- €';
@@ -653,7 +658,7 @@ class ItalyEnergyBillCard extends LitElement {
                 <div class="stats-title"><ha-icon icon="mdi:history" class="section-icon"></ha-icon> Confronto ${isBimestrale ? 'Bimestri' : 'Mesi'}</div>
                 <div class="stats-grid grid-2">
                     <div class="stats-col">
-                        <span>${isBimestrale ? 'Bimestre' : 'Mese'} Scorso (Lordo)</span>
+                        <span>${isBimestrale ? 'Bimestre' : 'Mese'} Scorso</span>
                         <b style="font-size: 1.1rem; color: var(--secondary-text-color);">${costoMesePrecedente}</b>
                         <span style="margin-top: 2px;">(${consumoMesePrecedente !== null && !isNaN(consumoMesePrecedente) ? Number(consumoMesePrecedente).toFixed(1) + ' kWh' : '--'})</span>
                     </div>
@@ -716,7 +721,7 @@ class ItalyEnergyBillCard extends LitElement {
                 <div class="disclaimer-stats" style="font-size: 0.7rem; color: var(--secondary-text-color); text-align: center; margin-top: 15px; font-style: italic; border-top: 1px solid var(--divider-color); padding-top: 10px;">
                   ${daStatistica
                     ? `I consumi provengono dalla statistica ${this.config.consumo_statistic || ''}: lo storico mostra l'ultimo giorno disponibile, la settimana, il trimestre e l'anno correnti.`
-                    : 'I dati storici si basano sui sensori "Utility Meter" di Home Assistant.'} Le stime dei periodi (Giorno/Settimana/Ecc.) sono calcolate in base al costo medio al kWh del mese in corso.
+                    : 'I dati storici si basano sui sensori "Utility Meter" di Home Assistant.'} Le stime dei periodi (Giorno/Settimana/Ecc.) sono calcolate in base al costo medio al kWh del periodo in corso, con le quote fisse ripartite sui giorni trascorsi.
                 </div>
             </div>
           </div>
